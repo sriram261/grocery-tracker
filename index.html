@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Grocery Price Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f5f7fa;
+    color: #1a202c;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+  header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 24px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  }
+  header h1 { font-size: 24px; margin-bottom: 4px; }
+  header p { opacity: 0.9; font-size: 14px; }
+
+  .card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+  .card h2 { font-size: 18px; margin-bottom: 14px; color: #2d3748; }
+
+  .search-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  input, select {
+    padding: 10px 12px;
+    border: 1px solid #cbd5e0;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s;
+    background: white;
+  }
+  input:focus, select:focus { border-color: #667eea; }
+  input[type="text"], input[type="number"] { flex: 1; min-width: 0; }
+
+  button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    background: #667eea;
+    color: white;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  button:hover { background: #5568d3; }
+  button.secondary { background: #e2e8f0; color: #2d3748; }
+  button.secondary:hover { background: #cbd5e0; }
+  button.danger { background: #e53e3e; }
+  button.danger:hover { background: #c53030; }
+  button.small { padding: 6px 10px; font-size: 12px; }
+
+  .add-row {
+    display: grid;
+    grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr auto;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 720px) {
+    .add-row { grid-template-columns: 1fr 1fr; }
+    .add-row button { grid-column: span 2; }
+  }
+
+  .store-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .chip {
+    background: #edf2f7;
+    padding: 4px 10px;
+    border-radius: 16px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .chip button {
+    background: none;
+    color: #718096;
+    padding: 0 0 0 4px;
+    font-size: 14px;
+    line-height: 1;
+  }
+  .chip button:hover { color: #e53e3e; background: none; }
+
+  .results-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 14px;
+  }
+  .results-table th, .results-table td {
+    padding: 10px 8px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .results-table th {
+    background: #f7fafc;
+    font-weight: 600;
+    color: #4a5568;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .results-table tr.best { background: #f0fff4; }
+  .results-table tr.best td:nth-child(3) {
+    color: #22543d;
+    font-weight: 600;
+  }
+  .best-badge {
+    display: inline-block;
+    background: #48bb78;
+    color: white;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    font-weight: 600;
+  }
+  .date-cell { color: #718096; font-size: 12px; }
+
+  .empty-state {
+    text-align: center;
+    padding: 32px 16px;
+    color: #a0aec0;
+  }
+  .empty-state p { margin-bottom: 8px; }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat {
+    background: white;
+    padding: 14px;
+    border-radius: 10px;
+    text-align: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+  .stat-value { font-size: 22px; font-weight: 700; color: #667eea; }
+  .stat-label { font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search-filter {
+    flex: 1;
+    min-width: 200px;
+  }
+  .unit-tag {
+    display: inline-block;
+    background: #edf2f7;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: #4a5568;
+    margin-left: 6px;
+  }
+  .item-group { margin-bottom: 20px; }
+  .item-group h3 {
+    font-size: 16px;
+    color: #2d3748;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #edf2f7;
+    text-transform: capitalize;
+  }
+  .notes { color: #718096; font-size: 12px; font-style: italic; }
+
+  .footer {
+    text-align: center;
+    padding: 20px;
+    color: #a0aec0;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>🛒 Grocery Price Tracker</h1>
+    <p>Compare prices across your stores. Data saved locally in your browser.</p>
+  </header>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="card">
+    <h2>Add a price entry</h2>
+    <div class="add-row">
+      <input type="text" id="itemInput" placeholder="Item (e.g. onions, bread)" list="itemList" />
+      <select id="storeSelect"></select>
+      <input type="number" id="priceInput" placeholder="Price ($)" step="0.01" min="0" />
+      <input type="number" id="qtyInput" placeholder="Qty" step="0.01" min="0" value="1" />
+      <select id="unitSelect">
+        <option value="lb">per lb</option>
+        <option value="kg">per kg</option>
+        <option value="each">each</option>
+        <option value="oz">per oz</option>
+        <option value="pack">per pack</option>
+        <option value="dozen">per dozen</option>
+        <option value="gallon">per gallon</option>
+      </select>
+      <button onclick="addEntry()">Add</button>
+    </div>
+    <datalist id="itemList"></datalist>
+    <input type="text" id="notesInput" placeholder="Notes (optional — e.g. 'organic', '3lb bag', 'on sale')" style="width: 100%; margin-top: 8px;" />
+  </div>
+
+  <div class="card">
+    <h2>Your stores</h2>
+    <div class="search-bar">
+      <input type="text" id="newStoreInput" placeholder="Add a new store..." />
+      <button onclick="addStore()">Add store</button>
+    </div>
+    <div class="store-chips" id="storeChips"></div>
+  </div>
+
+  <div class="card">
+    <h2>Price history</h2>
+    <div class="toolbar" style="margin-bottom: 12px;">
+      <input type="text" id="filterInput" class="search-filter" placeholder="🔍 Search items (e.g. onions)..." oninput="render()" />
+      <select id="sortSelect" onchange="render()">
+        <option value="item">Group by item</option>
+        <option value="date">Newest first</option>
+        <option value="price">Cheapest first</option>
+      </select>
+      <button class="secondary" onclick="exportData()">📥 Export backup</button>
+      <button class="secondary" onclick="document.getElementById('importFile').click()">📤 Import backup</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+    </div>
+    <div id="entriesContainer"></div>
+  </div>
+
+  <div class="footer">
+    Built for Sriram · Runs entirely in your browser · No data leaves your device
+  </div>
+</div>
+
+<script>
+// ========== STATE ==========
+const DEFAULT_STORES = [
+  "Walmart", "Costco", "Sam's Club", "Aldi",
+  "WinCo Foods", "Crest Foods", "Sprouts"
+];
+
+let stores = JSON.parse(localStorage.getItem('gt_stores') || 'null') || [...DEFAULT_STORES];
+let entries = JSON.parse(localStorage.getItem('gt_entries') || '[]');
+
+// ========== PERSISTENCE ==========
+function save() {
+  localStorage.setItem('gt_stores', JSON.stringify(stores));
+  localStorage.setItem('gt_entries', JSON.stringify(entries));
+}
+
+// ========== STORES ==========
+function renderStoreDropdown() {
+  const sel = document.getElementById('storeSelect');
+  sel.innerHTML = stores.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+}
+
+function renderStoreChips() {
+  const container = document.getElementById('storeChips');
+  if (stores.length === 0) {
+    container.innerHTML = '<span class="notes">No stores yet. Add one above.</span>';
+    return;
+  }
+  container.innerHTML = stores.map((s, i) => `
+    <span class="chip">
+      ${escapeHtml(s)}
+      <button onclick="removeStore(${i})" title="Remove">×</button>
+    </span>
+  `).join('');
+}
+
+function addStore() {
+  const input = document.getElementById('newStoreInput');
+  const name = input.value.trim();
+  if (!name) return;
+  if (stores.some(s => s.toLowerCase() === name.toLowerCase())) {
+    alert('That store is already in your list.');
+    return;
+  }
+  stores.push(name);
+  save();
+  input.value = '';
+  renderStoreDropdown();
+  renderStoreChips();
+}
+
+function removeStore(index) {
+  const storeName = stores[index];
+  const hasEntries = entries.some(e => e.store === storeName);
+  const msg = hasEntries
+    ? `Remove "${storeName}"? Your existing price history for this store will stay, but you won't be able to add new entries for it.`
+    : `Remove "${storeName}"?`;
+  if (!confirm(msg)) return;
+  stores.splice(index, 1);
+  save();
+  renderStoreDropdown();
+  renderStoreChips();
+}
+
+// ========== ENTRIES ==========
+function addEntry() {
+  const item = document.getElementById('itemInput').value.trim().toLowerCase();
+  const store = document.getElementById('storeSelect').value;
+  const price = parseFloat(document.getElementById('priceInput').value);
+  const qty = parseFloat(document.getElementById('qtyInput').value) || 1;
+  const unit = document.getElementById('unitSelect').value;
+  const notes = document.getElementById('notesInput').value.trim();
+
+  if (!item) { alert('Enter an item name'); return; }
+  if (!store) { alert('Pick a store'); return; }
+  if (isNaN(price) || price < 0) { alert('Enter a valid price'); return; }
+
+  entries.push({
+    id: Date.now() + Math.random(),
+    item, store, price, qty, unit, notes,
+    unitPrice: price / qty,
+    date: new Date().toISOString()
+  });
+  save();
+
+  // Clear inputs but keep item (makes re-entry across stores fast)
+  document.getElementById('priceInput').value = '';
+  document.getElementById('qtyInput').value = '1';
+  document.getElementById('notesInput').value = '';
+  document.getElementById('priceInput').focus();
+
+  render();
+}
+
+function deleteEntry(id) {
+  if (!confirm('Delete this entry?')) return;
+  entries = entries.filter(e => e.id !== id);
+  save();
+  render();
+}
+
+// ========== RENDER ==========
+function render() {
+  renderSummary();
+  renderItemDatalist();
+  renderEntries();
+}
+
+function renderSummary() {
+  const uniqueItems = new Set(entries.map(e => e.item)).size;
+  const container = document.getElementById('summary');
+  container.innerHTML = `
+    <div class="stat">
+      <div class="stat-value">${entries.length}</div>
+      <div class="stat-label">Entries logged</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value">${uniqueItems}</div>
+      <div class="stat-label">Unique items</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value">${stores.length}</div>
+      <div class="stat-label">Stores tracked</div>
+    </div>
+  `;
+}
+
+function renderItemDatalist() {
+  const list = document.getElementById('itemList');
+  const unique = [...new Set(entries.map(e => e.item))].sort();
+  list.innerHTML = unique.map(i => `<option value="${escapeHtml(i)}">`).join('');
+}
+
+function renderEntries() {
+  const filter = document.getElementById('filterInput').value.trim().toLowerCase();
+  const sortMode = document.getElementById('sortSelect').value;
+  const container = document.getElementById('entriesContainer');
+
+  let filtered = entries.filter(e => !filter || e.item.includes(filter));
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <p>${entries.length === 0 ? 'No entries yet.' : 'No matches for your search.'}</p>
+        <p style="font-size:13px;">${entries.length === 0 ? 'Add your first price above to start comparing.' : ''}</p>
+      </div>`;
+    return;
+  }
+
+  if (sortMode === 'date') {
+    filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+    container.innerHTML = renderTable(filtered, false);
+  } else if (sortMode === 'price') {
+    filtered.sort((a, b) => a.unitPrice - b.unitPrice);
+    container.innerHTML = renderTable(filtered, false);
+  } else {
+    // Group by item
+    const groups = {};
+    filtered.forEach(e => {
+      if (!groups[e.item]) groups[e.item] = [];
+      groups[e.item].push(e);
+    });
+
+    const sortedItems = Object.keys(groups).sort();
+    container.innerHTML = sortedItems.map(item => {
+      const items = groups[item].slice().sort((a, b) => a.unitPrice - b.unitPrice);
+      const bestPrice = items[0].unitPrice;
+      return `
+        <div class="item-group">
+          <h3>${escapeHtml(item)}</h3>
+          ${renderTable(items, true, bestPrice)}
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+function renderTable(rows, markBest, bestPrice) {
+  return `
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>Store</th>
+          <th>Item</th>
+          <th>Unit Price</th>
+          <th>Paid</th>
+          <th>Date</th>
+          <th>Notes</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(e => `
+          <tr class="${markBest && e.unitPrice === bestPrice ? 'best' : ''}">
+            <td><strong>${escapeHtml(e.store)}</strong></td>
+            <td>${escapeHtml(e.item)}</td>
+            <td>
+              $${e.unitPrice.toFixed(2)} <span class="unit-tag">${escapeHtml(e.unit)}</span>
+              ${markBest && e.unitPrice === bestPrice ? '<span class="best-badge">BEST</span>' : ''}
+            </td>
+            <td>$${e.price.toFixed(2)} (${e.qty} ${escapeHtml(e.unit)})</td>
+            <td class="date-cell">${formatDate(e.date)}</td>
+            <td class="notes">${escapeHtml(e.notes || '')}</td>
+            <td><button class="small danger" onclick="deleteEntry(${e.id})">Delete</button></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+// ========== BACKUP ==========
+function exportData() {
+  const blob = new Blob([JSON.stringify({ stores, entries, exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `grocery-tracker-backup-${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data.entries) || !Array.isArray(data.stores)) throw new Error('Invalid backup format');
+      if (!confirm(`This will replace your current data with the backup (${data.entries.length} entries, ${data.stores.length} stores). Continue?`)) return;
+      stores = data.stores;
+      entries = data.entries;
+      save();
+      renderStoreDropdown();
+      renderStoreChips();
+      render();
+      alert('Backup imported successfully!');
+    } catch (err) {
+      alert('Could not read that file. Make sure it is a valid backup export.');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ========== UTILS ==========
+function escapeHtml(str) {
+  if (str == null) return '';
+  return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function formatDate(iso) {
+  const d = new Date(iso);
+  const now = new Date();
+  const days = Math.floor((now - d) / (1000 * 60 * 60 * 24));
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days}d ago`;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// Enter key submits
+document.getElementById('newStoreInput').addEventListener('keydown', e => { if (e.key === 'Enter') addStore(); });
+['itemInput', 'priceInput', 'qtyInput', 'notesInput'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') addEntry(); });
+});
+
+// ========== INIT ==========
+renderStoreDropdown();
+renderStoreChips();
+render();
+</script>
+</body>
+</html>
